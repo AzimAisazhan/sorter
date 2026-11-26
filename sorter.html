@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Сортировщик: алгоритмы и Python</title>
+<style>
+:root{--bg:#f3f5f1;--card:#fff;--ink:#16211b;--mute:#5d6b62;--line:#d5ddd6;--acc:#1f7a4d;--accInk:#fff;--ok:#1f7a4d;--okBg:#dff3e6;--bad:#b3261e;--badBg:#fbe3e0;--warn:#b26a00}
+@media (prefers-color-scheme:dark){:root{--bg:#121915;--card:#1b251f;--ink:#e8efe9;--mute:#9aaaa0;--line:#2f3d34;--acc:#4fd18b;--accInk:#08140d;--ok:#4fd18b;--okBg:#183526;--bad:#ff8a80;--badBg:#3a1d1a;--warn:#f0b24d}}
+*{box-sizing:border-box}
+html{color-scheme:light dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:2rem;line-height:1.15;margin:8px 0 12px;letter-spacing:-.02em}
+h2{margin:0 0 10px;font-size:1.4rem}
+p{margin:0 0 14px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--acc);color:var(--accInk);border:0;border-radius:10px;padding:12px 22px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.rules{padding-left:18px;color:var(--mute);margin:0 0 18px}
+.top{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.acc{color:var(--acc)}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:16px}
+#fill{height:100%;width:100%;background:var(--acc)}
+#fill.low{background:var(--bad)}
+#cardx{min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:1.3rem;font-weight:600;border:2px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;background:var(--bg);font-family:ui-monospace,Consolas,"Segoe UI",sans-serif}
+#cardx.t{font-family:inherit}
+.bins{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bin{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:14px 10px;font-weight:600;text-align:center}
+.bin:hover:not(:disabled){border-color:var(--acc)}
+.bin small{color:var(--mute);font-weight:400;margin-right:4px}
+.bin.ok{border-color:var(--ok);background:var(--okBg)}
+.bin.bad{border-color:var(--bad);background:var(--badBg)}
+.fb{margin:14px 0 0;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.big{font-size:3.2rem;font-weight:700;color:var(--acc);line-height:1;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.stats div{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stats b{display:block;font-size:1.25rem}
+.stats span{font-size:.8rem;color:var(--mute)}
+.rev{border-top:1px solid var(--line);padding:10px 0;font-size:.95rem}
+.hidden{display:none}
+input{width:100%;font:inherit;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:14px}
+.lb{display:block;font-weight:600;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section id="s0" class="card">
+  <h1>Сортировщик</h1>
+  <p>Карточка появляется на экране. Отправьте её в правильную корзину, пока не кончилось время.</p>
+  <ul class="rules">
+    <li>3 уровня: блок-схемы и свойства алгоритмов, типы данных Python, способы записи алгоритмов.</li>
+    <li>У вас 3 жизни на всю игру. Ошибка или просроченное время отнимает одну.</li>
+    <li>Верный ответ: 100 баллов, плюс до 50 за скорость, плюс до 50 за серию верных подряд.</li>
+    <li>На компьютере можно нажимать цифры 1–8 вместо кликов.</li>
+  </ul>
+  <label class="lb" for="nick">Ваше имя (по желанию)</label>
+  <input id="nick" maxlength="40">
+  <button class="btn" id="go">Играть</button>
+  <p id="bestl" style="margin:14px 0 0"></p>
+</section>
+
+<section id="s1" class="card hidden">
+  <h2 id="lvt"></h2>
+  <p id="lvd"></p>
+  <button class="btn" id="lvgo">Поехали</button>
+</section>
+
+<section id="s2" class="card hidden">
+  <div class="top"><span id="inf"></span><span id="hp"></span><span class="acc" id="sc"></span></div>
+  <div class="bar"><div id="fill"></div></div>
+  <div id="cardx" aria-live="polite"></div>
+  <div class="bins" id="bins"></div>
+  <div id="fb" class="fb hidden"></div>
+  <div style="margin-top:12px"><button class="btn hidden" id="nx">Дальше</button></div>
+</section>
+
+<section id="s3" class="card hidden">
+  <p id="endt"></p>
+  <div class="big" id="tot"></div>
+  <p id="rank"></p>
+  <div class="stats">
+    <div><b id="acc"></b><span>верных</span></div>
+    <div><b id="mc"></b><span>лучшая серия</span></div>
+    <div><b id="bst"></b><span>рекорд</span></div>
+  </div>
+  <div id="rev"></div>
+  <button class="btn" id="again">Играть снова</button>
+</section>
+</main>
+
+<script>
+const L=[
+{n:"Блок-схемы и свойства алгоритмов",d:"Определите, какой фигуре или свойству относится описание.",T:12,
+ b:["Ромб","Прямоугольник","Овал","Параллелограмм","Конечность","Массовость","Дискретность","Определённость"],
+ c:[["Проверка условия (да или нет)",0],["Обычное действие, вычисление",1],["Начало и конец алгоритма",2],["Ввод и вывод данных",3],["Алгоритм обязан завершиться за конечное число шагов",4],["Один алгоритм для целого класса задач",5],["Процесс разбит на отдельные шаги",6],["Каждый шаг описан однозначно",7],["Фигура с одним входом и двумя выходами",0],["Блок «print(x)» рисуют так",3],["Решение уравнения при любых коэффициентах",5],["Бесконечный цикл нарушает это свойство",4],["Блок «x = x + 1» рисуют так",1]]},
+{n:"Типы данных Python",d:"К какому типу относится литерал, метод или описание?",T:9,mono:1,
+ b:["Список","Кортеж","Словарь","Множество","Строка"],
+ c:[["[1, 2, 3]",0],["(1, 2, 3)",1],["{'a': 1}",2],["{1, 2, 3}",3],["'hello'",4],[".append(x)",0],[".get(key)",2],[".add(x)",3],[".split()",4],["(5,)",1],["set()",3],["{}",2],[".keys()",2],[".upper()",4],["Неизменяемая упорядоченная последовательность",1],["Хранит только уникальные элементы",3],["Хранит пары ключ: значение",2],["list('ab')",0]]},
+{n:"Способы записи алгоритмов",d:"Каким способом записан алгоритм или какая у него черта?",T:10,
+ b:["Словесная","Блок-схема","Псевдокод","Программа"],
+ c:[["1. Взять число. 2. Прибавить 1.",0],["Фигуры, соединённые стрелками",1],["ЕСЛИ x > 0 ТО вывести «плюс»",2],["for i in range(5): print(i)",3],["Шаги обычными предложениями",0],["Наглядно, но занимает много места",1],["Нет строгого синтаксиса, но есть ЕСЛИ и ПОКА",2],["Выполняется компьютером после запуска",3],["ПОКА n > 0 ПОВТОРЯТЬ",2],["x = int(input())",3],["Овалы, ромбы и прямоугольники",1],["Просто понять, но возможна двусмысленность",0]]}
+];
+const $=id=>document.getElementById(id),N=10;
+let lv,deck,ci,cur,score,lives,combo,maxc,hits,total,t0,raf,locked,miss,lvHits;
+function show(id){["s0","s1","s2","s3"].forEach(s=>$(s).classList.toggle("hidden",s!==id))}
+function sh(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function best(){try{return +localStorage.getItem("sorter-best")||0}catch(e){return 0}}
+function setBest(v){try{localStorage.setItem("sorter-best",v)}catch(e){}}
+function start(){lv=0;score=0;lives=3;combo=0;maxc=0;hits=0;total=0;miss=[];intro()}
+function intro(){
+  const l=L[lv];
+  $("lvt").textContent="Уровень "+(lv+1)+": "+l.n;
+  $("lvd").textContent=l.d+" Карточек: "+N+", на каждую "+l.T+" с.";
+  show("s1");$("lvgo").focus();
+}
+function level(){
+  deck=sh(L[lv].c).slice(0,N);ci=0;lvHits=0;show("s2");
+  const bins=$("bins");bins.innerHTML="";
+  L[lv].b.forEach((t,k)=>{const b=document.createElement("button");b.className="bin";b.innerHTML="<small>"+(k+1)+"</small>"+esc(t);b.onclick=()=>pick(k);bins.appendChild(b)});
+  card();
+}
+function hud(){$("inf").textContent="Карточка "+(ci+1)+"/"+N;$("hp").textContent="Жизни: "+"♥".repeat(lives)+"♡".repeat(3-lives)+(combo>1?"  Серия ×"+combo:"");$("sc").textContent=score}
+function card(){
+  cur=deck[ci];locked=false;hud();
+  const c=$("cardx");c.textContent=cur[0];c.classList.toggle("t",!(L[lv].mono&&/^[\[\(\{'.s]|^list/.test(cur[0])));
+  [...$("bins").children].forEach(b=>{b.disabled=false;b.classList.remove("ok","bad")});
+  $("fb").classList.add("hidden");$("nx").classList.add("hidden");
+  t0=performance.now();tick();
+}
+function tick(){
+  const T=L[lv].T,left=Math.max(0,T-(performance.now()-t0)/1000);
+  $("fill").style.width=(left/T*100)+"%";$("fill").classList.toggle("low",left<3);
+  if(left<=0){pick(-1);return}
+  raf=requestAnimationFrame(tick);
+}
+function pick(k){
+  if(locked)return;locked=true;cancelAnimationFrame(raf);
+  const T=L[lv].T,left=Math.max(0,T-(performance.now()-t0)/1000),ok=k===cur[1];
+  const bins=[...$("bins").children];bins.forEach(b=>b.disabled=true);bins[cur[1]].classList.add("ok");
+  total++;
+  if(ok){
+    combo++;maxc=Math.max(maxc,combo);hits++;lvHits++;
+    const pts=100+Math.round(50*left/T)+10*Math.min(combo-1,5)*1;
+    score+=pts;hud();
+    $("fb").textContent="Верно! +"+pts;$("fb").classList.remove("hidden");
+    setTimeout(next,850);
+  }else{
+    if(k>=0)bins[k].classList.add("bad");
+    combo=0;lives--;hud();
+    miss.push({c:cur[0],r:L[lv].b[cur[1]],t:k<0});
+    $("fb").textContent=(k<0?"Время вышло. ":"Неверно. ")+"Правильный ответ: "+L[lv].b[cur[1]]+".";
+    $("fb").classList.remove("hidden");
+    const nx=$("nx");nx.textContent=lives<=0?"Конец игры":"Дальше";nx.classList.remove("hidden");nx.focus();
+  }
+}
+function next(){
+  if(lives<=0)return end(true);
+  ci++;
+  if(ci<N)return card();
+  lv++;lv<L.length?intro():end(false);
+}
+function end(dead){
+  const pb=best();if(score>pb)setBest(score);
+  $("endt").textContent=dead?"Жизни закончились":"Вы прошли все уровни";
+  $("tot").textContent=score;
+  const p=hits/(L.length*N);
+  $("rank").textContent=dead?"Попробуйте ещё раз: ошибки разобраны ниже.":p>.9?"Отлично, тема освоена.":p>.7?"Хороший результат, посмотрите ошибки ниже.":"Повторите темы и сыграйте снова.";
+  $("acc").textContent=hits+"/"+total;$("mc").textContent=maxc;$("bst").textContent=Math.max(pb,score);
+  $("rev").innerHTML=miss.length?"<b>Ошибки:</b>"+miss.map(m=>"<div class='rev'>"+esc(m.c)+" → <b>"+esc(m.r)+"</b>"+(m.t?" (время вышло)":"")+"</div>").join(""):"<p>Ошибок не было.</p>";
+  show("s3");window.scrollTo(0,0);
+}
+$("go").onclick=()=>{try{localStorage.setItem("sorter-nick",$("nick").value)}catch(e){}start()};
+$("lvgo").onclick=level;
+$("nx").onclick=next;
+$("again").onclick=()=>show("s0");
+document.addEventListener("keydown",e=>{
+  if($("s2").classList.contains("hidden")||locked)return;
+  const k=+e.key-1;if(k>=0&&k<L[lv].b.length)pick(k);
+});
+try{$("nick").value=localStorage.getItem("sorter-nick")||""}catch(e){}
+if(best())$("bestl").textContent="Ваш рекорд: "+best()+" баллов.";
+</script>
+</body>
+</html>
